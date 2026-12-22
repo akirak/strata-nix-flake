@@ -6,6 +6,7 @@
   stdenv,
   cmake,
   ninja,
+  patch,
   python3,
   runCommand,
   python312,
@@ -28,6 +29,15 @@ let
       (root + "/docs/TERMINAL_LAUNCH.md")
     ];
   };
+
+  # expert_cache.cpp guards slot_capacity and scrub_loan_boundary behind STRATA_HAVE_Q4S, while the header declares
+  # them unconditionally and generate.cpp calls slot_capacity without that guard. Without Q4S (the default
+  # flash_next geometry) the build links an undefined slot_capacity. Patch a copy for both SYCL engine builds.
+  syclSource = runCommand "strata-sycl-source" { nativeBuildInputs = [ patch ]; } ''
+    cp -r ${source} "$out"
+    chmod -R u+w "$out"
+    patch -d "$out" -p1 < ${./patches/expert-cache-slot-capacity.patch}
+  '';
 
   firstLineWith =
     prefix: file:
@@ -87,7 +97,7 @@ let
 
       configurePhase = ''
         runHook preConfigure
-        cmake -S ${source}/engine/sycl -B build -G Ninja \
+        cmake -S ${syclSource}/engine/sycl -B build -G Ninja \
           -DCMAKE_BUILD_TYPE=Release \
           -DCMAKE_C_COMPILER=icx \
           -DCMAKE_CXX_COMPILER=icpx \
