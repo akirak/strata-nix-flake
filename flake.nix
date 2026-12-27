@@ -45,7 +45,14 @@
         engine-q4-lite = common.q4LiteEnginePackage;
       };
 
-      checks.${system}.default = self.packages.${system}.default;
+      checks.${system} = {
+        inherit (self.packages.${system})
+          default
+          engine
+          engine-glimmer
+          engine-q4-lite
+          ;
+      };
 
       nixosModules.default = import ./nix/module.nix { inherit self; };
     };
