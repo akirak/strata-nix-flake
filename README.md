@@ -1,7 +1,7 @@
 # strata-nix-flake
 
-A Nix flake that packages [Strata](https://github.com/Niko1221/Strata), a local LLM server, for NixOS on Intel Arc
-graphics cards (SYCL / Level Zero).
+A Nix flake that packages [Strata](https://github.com/Niko1221/Strata), a local LLM server, for NixOS on **Intel Arc
+graphics cards** (SYCL / Level Zero).
 
 It provides:
 
