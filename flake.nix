@@ -41,6 +41,7 @@
         strata-sycl = strataPackage;
         inherit docker;
         engine = common.mainEnginePackage;
+        engine-glimmer = common.glimmerEnginePackage;
         engine-q4-lite = common.q4LiteEnginePackage;
       };
 

@@ -228,6 +228,65 @@ let
     reader = buildVision;
   };
 
+  glimmerEngine = oneapi.stdenv.mkDerivation {
+    pname = "strata-glimmer-sycl";
+    version = engineVersion;
+    dontUnpack = true;
+    nativeBuildInputs = [ cmake ninja ];
+    buildInputs = [ oneapi level-zero zlib ];
+    hardeningDisable = [ "fortify" "fortify3" ];
+    configurePhase = ''
+      runHook preConfigure
+      cmake -S ${source}/engine/src/glimmer -B build -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_C_COMPILER=icx \
+        -DCMAKE_CXX_COMPILER=icpx \
+        -DGLIMMER_VERSION=${engineVersion} \
+        -DSTRATA_ENABLE_SYCL=ON \
+        -DSTRATA_SYCL_AOT= \
+        -DSTRATA_BUILD_TESTS=OFF
+      runHook postConfigure
+    '';
+    buildPhase = ''
+      runHook preBuild
+      cmake --build build --target strata-glimmer -j "$NIX_BUILD_CORES"
+      runHook postBuild
+    '';
+    installPhase = ''
+      runHook preInstall
+      install -Dm0755 build/strata-glimmer "$out/bin/strata-glimmer"
+      runHook postInstall
+    '';
+  };
+
+  glimmerEnginePackage =
+    runCommand "strata-glimmer-sycl-package" { nativeBuildInputs = [ python3 ]; } ''
+      mkdir -p "$out"
+      install -m0755 ${glimmerEngine}/bin/strata-glimmer "$out/strata-glimmer"
+      python3 - "$out" <<'PY'
+      import hashlib, json, sys
+      from pathlib import Path
+      out = Path(sys.argv[1])
+      data = (out / "strata-glimmer").read_bytes()
+      manifest = {
+          "schema_version": 2,
+          "id": "strata-glimmer",
+          "name": "strata-glimmer",
+          "shape": "glimmer",
+          "version": "${engineVersion}",
+          "platform": "linux-x86_64",
+          "backend": "sycl",
+          "archs": ["intel-arc"],
+          "min_driver": {},
+          "build_id": "nix-${engineVersion}",
+          "entrypoint": "strata-glimmer",
+          "files": [{"path": "strata-glimmer", "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}],
+          "signature": None,
+      }
+      (out / "engine-component.json").write_text(json.dumps(manifest, indent=1))
+      PY
+    '';
+
   python = python312.withPackages (
     ps: with ps; [
       jinja2
@@ -301,6 +360,7 @@ in
     buildVision
     mainEnginePackage
     q4LiteEnginePackage
+    glimmerEnginePackage
     python
     terminalBundle
     ;

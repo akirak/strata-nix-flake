@@ -25,6 +25,7 @@ let
     oneapi
     mainEnginePackage
     q4LiteEnginePackage
+    glimmerEnginePackage
     terminalBundle
     componentFolder
     ;
@@ -49,6 +50,10 @@ let
     {
       dir = "shapes/q4_lite/engine";
       target = q4LiteEnginePackage;
+    }
+    {
+      dir = "shapes/glimmer/engine";
+      target = glimmerEnginePackage;
     }
   ];
 
