@@ -44,6 +44,8 @@
         engine-q4-lite = common.q4LiteEnginePackage;
       };
 
+      checks.${system}.default = self.packages.${system}.default;
+
       nixosModules.default = import ./nix/module.nix { inherit self; };
     };
 }
