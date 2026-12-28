@@ -162,5 +162,5 @@ nix/docker.nix   the nix2container image
 
 ## License
 
-The Nix expressions in this repository package third-party software. Strata itself is distributed under its own
-[license](https://github.com/Niko1221/Strata/blob/main/LICENSE); Intel oneAPI is unfree software.
+The Nix expressions in this repository package third-party software. Strata itself is distributed under the
+[upstream license](LICENSE); Intel oneAPI is unfree software.
