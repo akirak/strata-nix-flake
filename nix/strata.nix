@@ -26,6 +26,7 @@ let
     mainEnginePackage
     q4LiteEnginePackage
     glimmerEnginePackage
+    dsv41EnginePackage
     terminalBundle
     componentFolder
     ;
@@ -54,6 +55,10 @@ let
     {
       dir = "shapes/glimmer/engine";
       target = glimmerEnginePackage;
+    }
+    {
+      dir = "shapes/dsv41/engine";
+      target = dsv41EnginePackage;
     }
   ];
 

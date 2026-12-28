@@ -259,33 +259,110 @@ let
     '';
   };
 
-  glimmerEnginePackage =
-    runCommand "strata-glimmer-sycl-package" { nativeBuildInputs = [ python3 ]; } ''
+  # glibc 2.44 declares rsqrtf in the global namespace, which conflicts with the
+  # compatibility header's `using` declaration. Keep the rest of the engine tree
+  # symlinked and copy only dsv41 to apply that small compatibility patch.
+  dsv41EngineSource = runCommand "strata-dsv41-engine-source" { } ''
+    mkdir -p "$out/src"
+    for entry in ${source}/engine/*; do
+      name=$(basename "$entry")
+      if [ "$name" != src ]; then
+        ln -s "$entry" "$out/$name"
+      fi
+    done
+    for entry in ${source}/engine/src/*; do
+      name=$(basename "$entry")
+      if [ "$name" != dsv41 ]; then
+        ln -s "$entry" "$out/src/$name"
+      fi
+    done
+    cp -r ${source}/engine/src/dsv41 "$out/src/dsv41"
+    chmod -R u+w "$out/src/dsv41"
+    substituteInPlace "$out/src/dsv41/sycl/compat/sycl_preinclude.h" \
+      --replace-fail \
+      'using strata::ds4::sycl_compat::rsqrtf;' \
+      '#if !defined(__GLIBC__) || !__GLIBC_USE (IEC_60559_FUNCS_EXT_C23)
+using strata::ds4::sycl_compat::rsqrtf;
+#endif'
+  '';
+
+  dsv41Engine = oneapi.stdenv.mkDerivation {
+    pname = "strata-dsv41-sycl";
+    version = engineVersion;
+    dontUnpack = true;
+    nativeBuildInputs = [ cmake ninja ];
+    buildInputs = [ oneapi level-zero zlib ];
+    hardeningDisable = [ "fortify" "fortify3" ];
+    configurePhase = ''
+      runHook preConfigure
+      cmake -S ${dsv41EngineSource}/src/dsv41/sycl -B build -G Ninja \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DCMAKE_C_COMPILER=icx \
+        -DCMAKE_CXX_COMPILER=icpx \
+        -DSTRATA_BUILD_TESTS=OFF \
+        -DSTRATA_SYCL_AOT= \
+        -DSTRATA_BUILD_ID=nix-${engineVersion}
+      runHook postConfigure
+    '';
+    buildPhase = ''
+      runHook preBuild
+      cmake --build build --target strata-dsv41 -j "$NIX_BUILD_CORES"
+      runHook postBuild
+    '';
+    installPhase = ''
+      runHook preInstall
+      install -Dm0755 build/strata-dsv41 "$out/bin/strata-dsv41"
+      runHook postInstall
+    '';
+  };
+
+  mkShapeEnginePackage =
+    {
+      engine,
+      componentId,
+      shape,
+      program,
+    }:
+    runCommand "${componentId}-sycl-package" { nativeBuildInputs = [ python3 ]; } ''
       mkdir -p "$out"
-      install -m0755 ${glimmerEngine}/bin/strata-glimmer "$out/strata-glimmer"
+      install -m0755 ${engine}/bin/${program} "$out/${program}"
       python3 - "$out" <<'PY'
       import hashlib, json, sys
       from pathlib import Path
       out = Path(sys.argv[1])
-      data = (out / "strata-glimmer").read_bytes()
+      data = (out / "${program}").read_bytes()
       manifest = {
           "schema_version": 2,
-          "id": "strata-glimmer",
-          "name": "strata-glimmer",
-          "shape": "glimmer",
+          "id": "${componentId}",
+          "name": "${componentId}",
+          "shape": "${shape}",
           "version": "${engineVersion}",
           "platform": "linux-x86_64",
           "backend": "sycl",
           "archs": ["intel-arc"],
           "min_driver": {},
           "build_id": "nix-${engineVersion}",
-          "entrypoint": "strata-glimmer",
-          "files": [{"path": "strata-glimmer", "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}],
+          "entrypoint": "${program}",
+          "files": [{"path": "${program}", "sha256": hashlib.sha256(data).hexdigest(), "bytes": len(data)}],
           "signature": None,
       }
       (out / "engine-component.json").write_text(json.dumps(manifest, indent=1))
       PY
     '';
+
+  glimmerEnginePackage = mkShapeEnginePackage {
+    engine = glimmerEngine;
+    componentId = "strata-glimmer";
+    shape = "glimmer";
+    program = "strata-glimmer";
+  };
+
+  dsv41EnginePackage = mkShapeEnginePackage {
+    engine = dsv41Engine;
+    componentId = "strata-dsv41";
+    shape = "dsv41";
+    program = "strata-dsv41";
+  };
 
   python = python312.withPackages (
     ps: with ps; [
@@ -361,6 +438,7 @@ in
     mainEnginePackage
     q4LiteEnginePackage
     glimmerEnginePackage
+    dsv41EnginePackage
     python
     terminalBundle
     ;

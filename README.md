@@ -19,6 +19,8 @@ flake enables `allowUnfree` for its own nixpkgs instance, so you do not need to 
 | `packages.x86_64-linux.default`   | The `strata` command: Terminal + SYCL engines (same as `strata-sycl`)   |
 | `packages.x86_64-linux.strata-sycl` | Same as `default`                                                     |
 | `packages.x86_64-linux.engine`    | The main SYCL engine as a Strata engine component                       |
+| `packages.x86_64-linux.engine-dsv41` | The `dsv41` engine shape (`strata-dsv41`), for DeepSeek-V4.1-Flash-1214 |
+| `packages.x86_64-linux.engine-glimmer` | The `glimmer` engine shape (`strata-glimmer`), for Muse-Glimmer 1.5 30B |
 | `packages.x86_64-linux.engine-q4-lite` | The `q4_lite` engine shape, bundled with the `strata-vision` reader |
 | `packages.x86_64-linux.docker`    | The Docker image `strata:<version>-sycl`, built with nix2container      |
 | `nixosModules.default`            | The `services.strata` NixOS module                                      |
