@@ -110,6 +110,9 @@ let
         exit 5 ;;
     esac
 
+    # Upstream does not list Linux SYCL for DeepSeek yet; this package builds that engine itself.
+    export STRATA_DSV41_BACKENDS="''${STRATA_DSV41_BACKENDS:-sycl}"
+
     export PATH=${probeTools}/bin:$PATH
     export LD_LIBRARY_PATH=${runtimeLibPath}''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}
     export ONEAPI_DEVICE_SELECTOR="''${ONEAPI_DEVICE_SELECTOR:-level_zero:gpu}"

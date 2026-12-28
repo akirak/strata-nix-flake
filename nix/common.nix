@@ -424,6 +424,12 @@ using strata::ds4::sycl_compat::rsqrtf;
         shutil.copy2(src / "terminal" / "bin" / "strata", out / "bin" / "strata")
         (out / "bin" / "strata").chmod(0o755)
         PY
+                # DeepSeek is prepared by setup.py itself, not by the Intel pack step (which only knows the Qwen families).
+                substituteInPlace "$out/strata_cli/launch/runner.py" \
+                  --replace-fail \
+                  'if self.is_native_strata_family() or sys.platform == "darwin":' \
+                  'if self.is_native_strata_family() or self.s.family == "deepseek41" or sys.platform == "darwin":'
+
                 printf '%s\n' "$engineVersion" > "$out/VERSION"
       '';
 
