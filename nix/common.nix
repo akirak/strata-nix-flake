@@ -31,7 +31,8 @@ let
 
   firstLineWith =
     prefix: file:
-    lib.findFirst (line: lib.hasPrefix prefix line) "" (lib.splitString "\n" (builtins.readFile file));
+    lib.removeSuffix "\r"
+      (lib.findFirst (line: lib.hasPrefix prefix line) "" (lib.splitString "\n" (builtins.readFile file)));
 
   engineVersion =
     let
